@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matgary | تسوّق أونلاين واطلب بسهولة عبر واتساب</title>
+
+  <!-- SEO Meta Tags -->
+  <meta
+    name="description"
+    content="تسوّق من Matgary أونلاين واستعرض المنتجات المتنوعة بصور واضحة مع إمكانية إضافة المنتجات إلى السلة وإتمام الطلب بسهولة مباشرة عبر واتساب."
+  />
+  <meta
+    name="keywords"
+    content="Matgary, متجري, متجر إلكتروني, تسوق أونلاين, طلب عبر واتساب, منتجات متنوعة"
+  />
+  <meta name="robots" content="index, follow" />
+
+  <!-- Open Graph Meta Tags -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ar_AR" />
+  <meta property="og:title" content="Matgary | تسوّق أونلاين واطلب بسهولة عبر واتساب" />
+  <meta
+    property="og:description"
+    content="تصفح منتجات Matgary واختر ما يناسبك وأرسل طلبك مباشرة عبر واتساب بخطوات سريعة."
+  />
+
+  <!-- Arabic Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Cairo", "Tajawal", "system-ui", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      font-family: "Cairo", "Tajawal", system-ui, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+
+  <!-- React 18 & Babel Standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useCallback } = React;
+
+    // =========================================================================
+    // 1. Default Store Configuration, Sample Catalog & Storage Keys
+    // =========================================================================
+    const DEFAULT_SETTINGS = {
+      storeName: "Matgary",
+      whatsapp: "201035523148",
+      adminPassword: "admin123",
+    };
+
+    const DEFAULT_PRODUCTS = [
+      {
+        id: "sample-coffee-maker",
+        name: "ماكينة تحضير القهوة المختصة المحمولة",
+        price: 1150,
+        category: "منزليات",
+        available: true,
+        images: [],
+      },
+      {
+        id: "sample-leather-set",
+        name: "طقم إكسسوارات جلدية فاخرة",
+        price: 680,
+        category: "إكسسوارات",
+        available: true,
+        images: [],
+      },
+      {
+        id: "sample-headphones",
+        name: "سماعة لاسلكية عازلة للضوضاء",
+        price: 1490,
+        category: "إلكترونيات",
+        available: false,
+        images: [],
+      },
+      {
+        id: "sample-backpack",
+        name: "حقيبة ظهر عملية مقاومة للرذاذ",
+        price: 890,
+        category: "إكسسوارات",
+        available: true,
+        images: [],
+      },
+    ];
+
+    const STORAGE_KEYS = {
+      SETTINGS: "matgary_store_settings_v1",
+      PRODUCTS: "matgary_store_products_v1",
+    };
+
+    const CARD_GRADIENTS = [
+      "from-amber-500/25 via-orange-500/10 to-slate-900 border-amber-500/25",
+      "from-emerald-500/25 via-teal-500/10 to-slate-900 border-emerald-500/25",
+      "from-sky-500/25 via-indigo-500/10 to-slate-900 border-sky-500/25",
+      "from-fuchsia-500/25 via-purple-500/10 to-slate-900 border-fuchsia-500/25",
+    ];
+
+    function pickGradient(seed = "") {
+      let hash = 0;
+      for (let i = 0; i < seed.length; i += 1) {
+        hash = (hash * 31 + seed.charCodeAt(i)) % CARD_GRADIENTS.length;
+      }
+      return CARD_GRADIENTS[Math.abs(hash) % CARD_GRADIENTS.length];
+    }
+
+    function getNormalizedImages(product) {
+      if (!product) return [];
+      const list = Array.isArray(product.images)
+        ? product.images
+        : typeof product.image === "string" && product.image.trim()
+        ? [product.image.trim()]
+        : [];
+      return list
+        .filter((src) => typeof src === "string")
+        .map((src) => src.trim())
+        .filter(Boolean);
+    }
+
+    function normalizeProduct(id, raw = {}) {
+      return {
+        id: id || raw.id || `prod_${Date.now()}`,
+        name:
+          typeof raw.name === "string" && raw.name.trim()
+            ? raw.name.trim()
+            : "منتج بدون اسم",
+        price: Number(raw.price) || 0,
+        category:
+          typeof raw.category === "string" && raw.category.trim()
+            ? raw.category.trim()
+            : "عام",
+        available: raw.available !== false,
+        images: getNormalizedImages(raw),
+      };
+    }
+
+    // =========================================================================
+    // 2. Client-Side Image Compression (maxSide = 950px, quality = 0.85)
+    // =========================================================================
+    function compressProductImage(file, maxSide = 950, startQuality = 0.85) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type || !file.type.startsWith("image/")) {
+          reject(new Error("الملف المختار ليس صورة صالحة"));
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              let { width, height } = img;
+              let targetMax = maxSide;
+
+              if (width > height && width > targetMax) {
+                height = Math.round((height * targetMax) / width);
+                width = targetMax;
+              } else if (height > targetMax) {
+                width = Math.round((width * targetMax) / height);
+                height = targetMax;
+              }
+
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, width);
+              canvas.height = Math.max(1, height);
+              const ctx = canvas.getContext("2d");
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = "high";
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+              let quality = startQuality;
+              let dataUrl = canvas.toDataURL("image/jpeg", quality);
+
+              while (dataUrl.length > 520000 && quality > 0.45) {
+                quality = Number((quality - 0.08).toFixed(2));
+                dataUrl = canvas.toDataURL("image/jpeg", quality);
+              }
+
+              if (dataUrl.length > 580000) {
+                targetMax = 720;
+                let w2 = img.width;
+                let h2 = img.height;
+                if (w2 > h2 && w2 > targetMax) {
+                  h2 = Math.round((h2 * targetMax) / w2);
+                  w2 = targetMax;
+                } else if (h2 > targetMax) {
+                  w2 = Math.round((w2 * targetMax) / h2);
+                  h2 = targetMax;
+                }
+                canvas.width = Math.max(1, w2);
+                canvas.height = Math.max(1, h2);
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+              }
+
+              resolve(dataUrl);
+            } catch (err) {
+              reject(err);
+            }
+          };
+          img.onerror = () => reject(new Error("تعذر قراءة أبعاد الصورة"));
+          img.src = event.target.result;
+        };
+        reader.onerror = () => reject(new Error("فشل في قراءة ملف الصورة"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 3. Inline SVG Icons
+    // =========================================================================
+    function Icon({ name, className = "w-4 h-4" }) {
+      const icons = {
+        search: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+        ),
+        bag: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+        ),
+        settings: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        ),
+        plus: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12h14" />
+            <path d="M12 5v14" />
+          </svg>
+        ),
+        trash: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          </svg>
+        ),
+        edit: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+        ),
+        x: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        ),
+        check: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <path d="m9 11 3 3L22 4" />
+          </svg>
+        ),
+        alert: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        ),
+        whatsapp: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" />
+            <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
+          </svg>
+        ),
+        lock: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        ),
+        upload: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" x2="12" y1="3" y2="15" />
+          </svg>
+        ),
+        sparkles: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+          </svg>
+        ),
+        expand: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m15 3 6 6" />
+            <path d="M9 21 3 15" />
+            <path d="M21 3v6h-6" />
+            <path d="M3 21v-6h6" />
+          </svg>
+        ),
+        chevronRight: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        ),
+        chevronLeft: (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        ),
+      };
+      return icons[name] || null;
+    }
+
+    // =========================================================================
+    // 4. Product Image Frame Component
+    // =========================================================================
+    function ProductImageFrame({
+      product,
+      activeIndex = 0,
+      mode = "card",
+      onOpenLightbox,
+    }) {
+      const [brokenSrc, setBrokenSrc] = useState("");
+      const images = useMemo(() => getNormalizedImages(product), [product]);
+      const clampedIdx =
+        images.length > 0
+          ? Math.min(Math.max(activeIndex, 0), images.length - 1)
+          : 0;
+      const currentSrc = images[clampedIdx] || "";
+      const hasValidImage = Boolean(currentSrc) && brokenSrc !== currentSrc;
+      const gradientClass = pickGradient(product.id || product.name || "");
+
+      useEffect(() => {
+        setBrokenSrc("");
+      }, [currentSrc]);
+
+      if (mode === "compact") {
+        return (
+          <div className="relative w-12 h-12 rounded-xl bg-slate-950/70 border border-slate-700/80 overflow-hidden shrink-0 flex items-center justify-center">
+            {hasValidImage ? (
+              <img
+                src={currentSrc}
+                alt={product.name}
+                loading="lazy"
+                onError={() => setBrokenSrc(currentSrc)}
+                className="w-full h-full object-contain p-0.5"
+              />
+            ) : (
+              <div
+                className={`w-full h-full bg-gradient-to-br ${gradientClass} flex items-center justify-center`}
+              >
+                <Icon name="sparkles" className="w-5 h-5 text-amber-300" />
+              </div>
+            )}
+            {images.length > 1 && (
+              <span className="absolute bottom-0.5 left-0.5 bg-slate-950/90 text-amber-300 text-[9px] font-bold px-1 rounded">
+                {images.length}
+              </span>
+            )}
+          </div>
+        );
+      }
+
+      if (mode === "lightbox") {
+        return (
+          <div className="w-full min-h-[240px] max-h-[58vh] bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden flex items-center justify-center p-2 sm:p-4">
+            {hasValidImage ? (
+              <img
+                src={currentSrc}
+                alt={`${product.name} - صورة ${clampedIdx + 1}`}
+                onError={() => setBrokenSrc(currentSrc)}
+                className="max-h-[52vh] w-auto max-w-full object-contain rounded-xl select-none"
+              />
+            ) : (
+              <div
+                className={`w-full min-h-[240px] bg-gradient-to-br ${gradientClass} rounded-xl flex flex-col items-center justify-center p-6 text-center`}
+              >
+                <div className="w-14 h-14 rounded-2xl bg-slate-950/75 border border-white/10 flex items-center justify-center mb-3">
+                  <Icon name="sparkles" className="w-7 h-7 text-amber-400" />
+                </div>
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-950/65 text-slate-200 border border-white/10 mb-1.5">
+                  {product.category || "عام"}
+                </span>
+                <p className="text-sm font-bold text-white">{product.name}</p>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      return (
+        <button
+          type="button"
+          onClick={() => onOpenLightbox && onOpenLightbox(product, clampedIdx)}
+          aria-label={`عرض صورة ${product.name} بحجم كامل`}
+          className="group relative h-52 w-full bg-slate-950/60 border-b border-slate-800/90 overflow-hidden flex items-center justify-center p-2 focus:outline-none focus:ring-2 focus:ring-amber-400"
+        >
+          {hasValidImage ? (
+            <img
+              src={currentSrc}
+              alt={`${product.name} - صورة ${clampedIdx + 1}`}
+              loading="lazy"
+              onError={() => setBrokenSrc(currentSrc)}
+              className="w-full h-full object-contain rounded-lg transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div
+              className={`w-full h-full bg-gradient-to-br ${gradientClass} rounded-xl flex flex-col items-center justify-center p-4 text-center select-none`}
+            >
+              <div className="w-12 h-12 rounded-2xl bg-slate-950/70 border border-white/10 flex items-center justify-center mb-2">
+                <Icon name="sparkles" className="w-6 h-6 text-amber-400" />
+              </div>
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-950/60 text-slate-200 border border-white/10 mb-1">
+                {product.category || "عام"}
+              </span>
+              <p className="text-xs font-bold text-white/95 line-clamp-1 max-w-[220px]">
+                {product.name}
+              </p>
+            </div>
+          )}
+
+          <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
+            {images.length > 1 && (
+              <span className="bg-slate-950/85 text-amber-300 text-[11px] font-bold px-2 py-1 rounded-lg border border-amber-400/30">
+                {clampedIdx + 1} / {images.length}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 bg-slate-950/85 text-slate-100 text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-white/10">
+              <Icon name="expand" className="w-3 h-3 text-amber-400" />
+              <span>تكبير</span>
+            </span>
+          </div>
+        </button>
+      );
+    }
+
+    // =========================================================================
+    // 5. Main Storefront & Admin Application
+    // =========================================================================
+    function App() {
+      const [settings, setSettings] = useState(() => {
+        try {
+          const cached = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+          return cached
+            ? { ...DEFAULT_SETTINGS, ...JSON.parse(cached) }
+            : DEFAULT_SETTINGS;
+        } catch {
+          return DEFAULT_SETTINGS;
+        }
+      });
+
+      const [products, setProducts] = useState(() => {
+        try {
+          const cached = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+          const parsed = cached ? JSON.parse(cached) : DEFAULT_PRODUCTS;
+          return Array.isArray(parsed) && parsed.length
+            ? parsed.map((p, i) => normalizeProduct(p.id || `p_${i + 1}`, p))
+            : DEFAULT_PRODUCTS;
+        } catch {
+          return DEFAULT_PRODUCTS;
+        }
+      });
+
+      const [cardIndexes, setCardIndexes] = useState({});
+      const [searchQuery, setSearchQuery] = useState("");
+      const [selectedCategory, setSelectedCategory] = useState("الكل");
+
+      const [cart, setCart] = useState([]);
+      const [customerName, setCustomerName] = useState("");
+      const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+
+      const [lightbox, setLightbox] = useState(null);
+
+      const [isAdminOpen, setIsAdminOpen] = useState(false);
+      const [isAuthenticated, setIsAuthenticated] = useState(false);
+      const [passwordInput, setPasswordInput] = useState("");
+      const [adminTab, setAdminTab] = useState("products");
+
+      const [editingId, setEditingId] = useState(null);
+      const [isCompressing, setIsCompressing] = useState(false);
+      const [productForm, setProductForm] = useState({
+        name: "",
+        price: "",
+        category: "عام",
+        available: true,
+        images: [],
+      });
+
+      const [settingsForm, setSettingsForm] = useState(settings);
+      const [toast, setToast] = useState(null);
+
+      const notify = useCallback((message, type = "success") => {
+        setToast({ id: Date.now(), message, type });
+      }, []);
+
+      useEffect(() => {
+        if (!toast) return;
+        const timer = setTimeout(() => setToast(null), 3200);
+        return () => clearTimeout(timer);
+      }, [toast]);
+
+      const persistSettings = (nextSettings) => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(nextSettings));
+        } catch {
+          // Ignore storage quota issues
+        }
+      };
+
+      const persistProducts = (nextProducts) => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(nextProducts));
+        } catch {
+          // Ignore storage quota issues
+        }
+      };
+
+      const categories = useMemo(() => {
+        const set = new Set(["الكل"]);
+        products.forEach((p) => {
+          if (p.category && p.category.trim()) {
+            set.add(p.category.trim());
+          }
+        });
+        return Array.from(set);
+      }, [products]);
+
+      const filteredProducts = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return products.filter((p) => {
+          const catMatch =
+            selectedCategory === "الكل" ||
+            (p.category && p.category.trim() === selectedCategory);
+          const textMatch =
+            !q ||
+            (p.name && p.name.toLowerCase().includes(q)) ||
+            (p.category && p.category.toLowerCase().includes(q));
+          return catMatch && textMatch;
+        });
+      }, [products, selectedCategory, searchQuery]);
+
+      const addToCart = (product) => {
+        if (product.available === false) {
+          notify("هذا المنتج غير متوفر حالياً", "error");
+          return;
+        }
+        const imgs = getNormalizedImages(product);
+        setCart((prev) => {
+          const found = prev.find((item) => item.id === product.id);
+          if (found) {
+            return prev.map((item) =>
+              item.id === product.id ? { ...item, qty: item.qty + 1 } : item
+            );
+          }
+          return [
+            ...prev,
+            {
+              id: product.id,
+              name: product.name,
+              price: Number(product.price) || 0,
+              category: product.category || "عام",
+              images: imgs,
+              qty: 1,
+            },
+          ];
+        });
+        notify(`تمت إضافة "${product.name}" إلى السلة`);
+      };
+
+      const updateCartQty = (id, delta) => {
+        setCart((prev) =>
+          prev
+            .map((item) =>
+              item.id === id ? { ...item, qty: item.qty + delta } : item
+            )
+            .filter((item) => item.qty > 0)
+        );
+      };
+
+      const totalItemsCount = useMemo(
+        () => cart.reduce((acc, item) => acc + item.qty, 0),
+        [cart]
+      );
+
+      const cartTotal = useMemo(
+        () =>
+          cart.reduce(
+            (acc, item) => acc + (Number(item.price) || 0) * item.qty,
+            0
+          ),
+        [cart]
+      );
+
+      const handleWhatsAppCheckout = () => {
+        if (cart.length === 0) {
+          notify("السلة فارغة، أضف منتجات أولاً", "error");
+          return;
+        }
+        const phone = (settings.whatsapp || DEFAULT_SETTINGS.whatsapp).replace(
+          /\D/g,
+          ""
+        );
+        const lines = [
+          `طلب جديد من *${settings.storeName || DEFAULT_SETTINGS.storeName}*`,
+          customerName.trim() ? `اسم العميل: ${customerName.trim()}` : null,
+          "------------------------",
+          ...cart.map(
+            (item) =>
+              `• ${item.name} (${item.qty} × ${item.price} ج.م) = ${
+                item.qty * item.price
+              } ج.م`
+          ),
+          "------------------------",
+          `*الإجمالي: ${cartTotal} ج.م*`,
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        const url = `https://wa.me/${phone}?text=${encodeURIComponent(lines)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+      };
+
+      const handleLoginSubmit = (e) => {
+        e.preventDefault();
+        const expectedPass =
+          settings.adminPassword || DEFAULT_SETTINGS.adminPassword;
+        if (passwordInput === expectedPass) {
+          setIsAuthenticated(true);
+          setPasswordInput("");
+          setSettingsForm(settings);
+          notify("تم تسجيل الدخول إلى لوحة الإدارة");
+        } else {
+          notify("كلمة المرور غير صحيحة", "error");
+        }
+      };
+
+      const handleFilesChange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+
+        setIsCompressing(true);
+        try {
+          const compressedImages = [];
+          let failed = 0;
+
+          for (const file of files) {
+            try {
+              const compressed = await compressProductImage(file, 950, 0.85);
+              compressedImages.push(compressed);
+            } catch {
+              failed += 1;
+            }
+          }
+
+          if (compressedImages.length > 0) {
+            setProductForm((prev) => ({
+              ...prev,
+              images: [...getNormalizedImages(prev), ...compressedImages],
+            }));
+            notify(
+              failed > 0
+                ? `تمت إضافة ${compressedImages.length} صور وتخطي ${failed} ملف`
+                : `تم تجهيز ${compressedImages.length} صورة بجودة عالية`
+            );
+          } else {
+            notify("تعذر قراءة الصور المختارة", "error");
+          }
+        } finally {
+          setIsCompressing(false);
+          e.target.value = "";
+        }
+      };
+
+      const removeFormImage = (idxToRemove) => {
+        setProductForm((prev) => ({
+          ...prev,
+          images: getNormalizedImages(prev).filter((_, i) => i !== idxToRemove),
+        }));
+      };
+
+      const handleSaveProduct = (e) => {
+        e.preventDefault();
+        if (!productForm.name.trim() || productForm.price === "") {
+          notify("يرجى إدخال اسم المنتج والسعر", "error");
+          return;
+        }
+
+        const id = editingId || `prod_${Date.now()}`;
+        const nextProduct = normalizeProduct(id, {
+          id,
+          name: productForm.name.trim(),
+          price: Number(productForm.price),
+          category: (productForm.category || "عام").trim() || "عام",
+          available: Boolean(productForm.available),
+          images: getNormalizedImages(productForm),
+        });
+
+        const nextProducts = editingId
+          ? products.map((p) => (p.id === id ? nextProduct : p))
+          : [nextProduct, ...products];
+
+        setProducts(nextProducts);
+        persistProducts(nextProducts);
+        notify(editingId ? "تم تحديث المنتج بنجاح" : "تمت إضافة المنتج بنجاح");
+
+        setEditingId(null);
+        setProductForm({
+          name: "",
+          price: "",
+          category: "عام",
+          available: true,
+          images: [],
+        });
+        setAdminTab("products");
+      };
+
+      const handleToggleAvailability = (product) => {
+        const updated = normalizeProduct(product.id, {
+          ...product,
+          available: product.available === false,
+        });
+        const nextProducts = products.map((p) =>
+          p.id === product.id ? updated : p
+        );
+        setProducts(nextProducts);
+        persistProducts(nextProducts);
+        notify(
+          updated.available
+            ? `تم تعيين "${updated.name}" كمتوفر`
+            : `تم تعيين "${updated.name}" كغير متوفر`
+        );
+      };
+
+      const handleDeleteProduct = (productId) => {
+        const nextProducts = products.filter((p) => p.id !== productId);
+        setProducts(nextProducts);
+        persistProducts(nextProducts);
+        if (lightbox && lightbox.productId === productId) {
+          setLightbox(null);
+        }
+        notify("تم حذف المنتج");
+      };
+
+      const openEditForm = (product) => {
+        setEditingId(product.id);
+        setProductForm({
+          name: product.name || "",
+          price: product.price ?? "",
+          category: product.category || "عام",
+          available: product.available !== false,
+          images: getNormalizedImages(product),
+        });
+        setAdminTab("form");
+      };
+
+      const openNewForm = () => {
+        setEditingId(null);
+        setProductForm({
+          name: "",
+          price: "",
+          category: "عام",
+          available: true,
+          images: [],
+        });
+        setAdminTab("form");
+      };
+
+      const handleSaveSettings = (e) => {
+        e.preventDefault();
+        const cleaned = {
+          storeName:
+            (settingsForm.storeName || DEFAULT_SETTINGS.storeName).trim() ||
+            DEFAULT_SETTINGS.storeName,
+          whatsapp:
+            (settingsForm.whatsapp || DEFAULT_SETTINGS.whatsapp).replace(
+              /\D/g,
+              ""
+            ) || DEFAULT_SETTINGS.whatsapp,
+          adminPassword:
+            (
+              settingsForm.adminPassword || DEFAULT_SETTINGS.adminPassword
+            ).trim() || DEFAULT_SETTINGS.adminPassword,
+        };
+
+        setSettings(cleaned);
+        setSettingsForm(cleaned);
+        persistSettings(cleaned);
+        notify("تم حفظ إعدادات Matgary بنجاح");
+      };
+
+      const handleResetDemoData = () => {
+        const resetProducts = DEFAULT_PRODUCTS.map((p, idx) =>
+          normalizeProduct(p.id || `sample_${idx + 1}`, p)
+        );
+        const resetSettings = { ...DEFAULT_SETTINGS };
+
+        setProducts(resetProducts);
+        persistProducts(resetProducts);
+        setSettings(resetSettings);
+        setSettingsForm(resetSettings);
+        persistSettings(resetSettings);
+        setCart([]);
+        setEditingId(null);
+        setProductForm({
+          name: "",
+          price: "",
+          category: "عام",
+          available: true,
+          images: [],
+        });
+        setAdminTab("products");
+        notify("تمت استعادة المنتجات والبيانات التجريبية لـ Matgary");
+      };
+
+      const lightboxProduct = useMemo(() => {
+        if (!lightbox) return null;
+        return products.find((p) => p.id === lightbox.productId) || null;
+      }, [lightbox, products]);
+
+      const lightboxImages = useMemo(
+        () => (lightboxProduct ? getNormalizedImages(lightboxProduct) : []),
+        [lightboxProduct]
+      );
+
+      const lightboxActiveIndex = useMemo(() => {
+        if (!lightbox || !lightboxImages.length) return 0;
+        return Math.min(
+          Math.max(lightbox.index || 0, 0),
+          lightboxImages.length - 1
+        );
+      }, [lightbox, lightboxImages.length]);
+
+      const stepLightboxImage = (delta) => {
+        if (!lightbox || lightboxImages.length <= 1) return;
+        setLightbox((prev) => ({
+          ...prev,
+          index:
+            (lightboxActiveIndex + delta + lightboxImages.length) %
+            lightboxImages.length,
+        }));
+      };
+
+      return (
+        <div dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 pb-24">
+          {toast && (
+            <div
+              role="status"
+              className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-4 py-2.5 rounded-2xl shadow-xl border flex items-center gap-2 text-xs sm:text-sm font-bold ${
+                toast.type === "error"
+                  ? "bg-rose-950/95 border-rose-500/50 text-rose-100"
+                  : "bg-emerald-950/95 border-emerald-500/50 text-emerald-100"
+              }`}
+            >
+              <Icon
+                name={toast.type === "error" ? "alert" : "check"}
+                className={`w-4 h-4 shrink-0 ${
+                  toast.type === "error" ? "text-rose-400" : "text-emerald-400"
+                }`}
+              />
+              <span>{toast.message}</span>
+            </div>
+          )}
+
+          {/* Header */}
+          <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800/90">
+            <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-xl font-extrabold text-white truncate">
+                  {settings.storeName || DEFAULT_SETTINGS.storeName}
+                </h1>
+                <p className="text-[11px] sm:text-xs text-slate-400 truncate mt-0.5">
+                  واتساب الطلبات: <span dir="ltr">{settings.whatsapp}</span>
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsCartDrawerOpen(true)}
+                  className="relative flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-xs px-3 py-2.5 rounded-xl transition"
+                >
+                  <Icon name="bag" className="w-4 h-4 text-amber-400" />
+                  <span className="hidden sm:inline">السلة</span>
+                  {totalItemsCount > 0 && (
+                    <span className="bg-amber-500 text-slate-950 text-[11px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
+                      {totalItemsCount}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAdminOpen(true);
+                    setSettingsForm(settings);
+                  }}
+                  className="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs px-3.5 py-2.5 rounded-xl shadow transition"
+                >
+                  <Icon name="settings" className="w-4 h-4" />
+                  <span>إدارة المتجر</span>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* Search & Category Filters */}
+          <section className="max-w-6xl mx-auto px-4 pt-4 space-y-3">
+            <div className="relative">
+              <Icon
+                name="search"
+                className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="ابحث باسم المنتج أو التصنيف..."
+                className="w-full bg-slate-900 border border-slate-800 focus:border-amber-400 outline-none rounded-2xl pr-10 pl-10 py-3 text-sm text-white placeholder:text-slate-500 transition"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="مسح نص البحث"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white rounded-lg"
+                >
+                  <Icon name="x" className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {categories.map((category) => {
+                const active = selectedCategory === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setSelectedCategory(category)}
+                    className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition ${
+                      active
+                        ? "bg-amber-500 text-slate-950 shadow"
+                        : "bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700 hover:text-white"
+                    }`}
+                  >
+                    {category}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Catalog Grid */}
+          <main className="max-w-6xl mx-auto px-4 pt-5">
+            {filteredProducts.length === 0 ? (
+              <div className="text-center py-14 px-4 bg-slate-900/60 border border-slate-800 rounded-3xl">
+                <p className="text-sm sm:text-base font-bold text-slate-300">
+                  لا توجد منتجات مطابقة لبحثك الحالي
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  جرّب كلمة بحث أخرى أو اختر تصنيف «الكل»
+                </p>
+                {(searchQuery || selectedCategory !== "الكل") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedCategory("الكل");
+                    }}
+                    className="mt-4 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs"
+                  >
+                    إعادة ضبط البحث والتصنيف
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredProducts.map((product) => {
+                  const isAvailable = product.available !== false;
+                  const productImages = getNormalizedImages(product);
+                  const activeImgIdx =
+                    productImages.length > 0
+                      ? Math.min(
+                          cardIndexes[product.id] || 0,
+                          productImages.length - 1
+                        )
+                      : 0;
+
+                  return (
+                    <article
+                      key={product.id}
+                      className="bg-slate-900 border border-slate-800/90 hover:border-slate-700 rounded-3xl overflow-hidden flex flex-col justify-between shadow-lg transition"
+                    >
+                      <div>
+                        <div className="relative">
+                          <ProductImageFrame
+                            product={product}
+                            activeIndex={activeImgIdx}
+                            mode="card"
+                            onOpenLightbox={(item, idx) =>
+                              setLightbox({ productId: item.id, index: idx })
+                            }
+                          />
+
+                          <span
+                            className={`pointer-events-none absolute top-3 right-3 text-[11px] font-extrabold px-3 py-1 rounded-full shadow ${
+                              isAvailable
+                                ? "bg-emerald-600 text-white"
+                                : "bg-rose-600 text-white"
+                            }`}
+                          >
+                            {isAvailable ? "متوفر" : "غير متوفر"}
+                          </span>
+                        </div>
+
+                        {productImages.length > 1 && (
+                          <div className="flex items-center gap-2 px-4 pt-3 overflow-x-auto pb-1">
+                            {productImages.map((src, idx) => (
+                              <button
+                                key={`${product.id}-thumb-${idx}`}
+                                type="button"
+                                onClick={() =>
+                                  setCardIndexes((prev) => ({
+                                    ...prev,
+                                    [product.id]: idx,
+                                  }))
+                                }
+                                aria-label={`عرض الصورة ${idx + 1} للمنتج ${product.name}`}
+                                className={`w-12 h-12 rounded-xl bg-slate-950/70 p-0.5 border shrink-0 overflow-hidden transition ${
+                                  activeImgIdx === idx
+                                    ? "border-amber-400 ring-2 ring-amber-400/30"
+                                    : "border-slate-800 opacity-70 hover:opacity-100"
+                                }`}
+                              >
+                                <img
+                                  src={src}
+                                  alt={`${product.name} مصغرة ${idx + 1}`}
+                                  loading="lazy"
+                                  className="w-full h-full object-contain rounded-lg"
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="p-4">
+                          <span className="inline-block text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full">
+                            {product.category || "عام"}
+                          </span>
+                          <h2 className="text-base font-extrabold text-white mt-2 leading-snug">
+                            {product.name}
+                          </h2>
+                          <p className="text-base font-extrabold text-emerald-400 mt-2">
+                            {Number(product.price) || 0} ج.م
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="px-4 pb-4">
+                        <button
+                          type="button"
+                          disabled={!isAvailable}
+                          onClick={() => addToCart(product)}
+                          className={`w-full py-3 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition ${
+                            isAvailable
+                              ? "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow"
+                              : "bg-slate-800 text-slate-500 cursor-not-allowed"
+                          }`}
+                        >
+                          <Icon name="bag" className="w-4 h-4" />
+                          <span>
+                            {isAvailable ? "إضافة إلى السلة" : "غير متوفر حالياً"}
+                          </span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </main>
+
+          {/* Product Details & Image Lightbox Modal */}
+          {lightbox && lightboxProduct && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`تفاصيل وصور ${lightboxProduct.name}`}
+              onClick={() => setLightbox(null)}
+              className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 flex items-center justify-center"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-4 shadow-2xl"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full">
+                        {lightboxProduct.category || "عام"}
+                      </span>
+                      <span
+                        className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                          lightboxProduct.available !== false
+                            ? "bg-emerald-600/20 text-emerald-300 border border-emerald-500/30"
+                            : "bg-rose-600/20 text-rose-300 border border-rose-500/30"
+                        }`}
+                      >
+                        {lightboxProduct.available !== false
+                          ? "متوفر"
+                          : "غير متوفر"}
+                      </span>
+                      {lightboxImages.length > 1 && (
+                        <span className="text-xs font-bold text-slate-300 bg-slate-800 px-2.5 py-0.5 rounded-full">
+                          صورة {lightboxActiveIndex + 1} من {lightboxImages.length}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-lg sm:text-xl font-extrabold text-white mt-2">
+                      {lightboxProduct.name}
+                    </h3>
+                    <p className="text-base font-extrabold text-emerald-400 mt-1">
+                      {Number(lightboxProduct.price) || 0} ج.م
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setLightbox(null)}
+                    aria-label="إغلاق نافذة المنتج"
+                    className="p-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition"
+                  >
+                    <Icon name="x" className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="relative flex items-center justify-center">
+                  <ProductImageFrame
+                    product={lightboxProduct}
+                    activeIndex={lightboxActiveIndex}
+                    mode="lightbox"
+                  />
+
+                  {lightboxImages.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => stepLightboxImage(1)}
+                        aria-label="الصورة التالية"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-slate-900/90 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/15 shadow-lg transition"
+                      >
+                        <Icon name="chevronRight" className="w-5 h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepLightboxImage(-1)}
+                        aria-label="الصورة السابقة"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-slate-900/90 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/15 shadow-lg transition"
+                      >
+                        <Icon name="chevronLeft" className="w-5 h-5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {lightboxImages.length > 1 && (
+                  <div className="flex items-center justify-center gap-2 overflow-x-auto py-1">
+                    {lightboxImages.map((src, idx) => (
+                      <button
+                        key={`lb-thumb-${idx}`}
+                        type="button"
+                        onClick={() =>
+                          setLightbox((prev) => ({ ...prev, index: idx }))
+                        }
+                        className={`w-14 h-14 rounded-xl bg-slate-950 p-0.5 border shrink-0 overflow-hidden transition ${
+                          lightboxActiveIndex === idx
+                            ? "border-amber-400 ring-2 ring-amber-400/35"
+                            : "border-slate-800 opacity-65 hover:opacity-100"
+                        }`}
+                      >
+                        <img
+                          src={src}
+                          alt={`${lightboxProduct.name} ${idx + 1}`}
+                          className="w-full h-full object-contain rounded-lg"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={lightboxProduct.available === false}
+                    onClick={() => {
+                      addToCart(lightboxProduct);
+                      setLightbox(null);
+                    }}
+                    className={`flex-1 py-3 px-4 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition ${
+                      lightboxProduct.available !== false
+                        ? "bg-amber-500 hover:bg-amber-400 text-slate-950"
+                        : "bg-slate-800 text-slate-500 cursor-not-allowed"
+                    }`}
+                  >
+                    <Icon name="bag" className="w-4 h-4" />
+                    <span>
+                      {lightboxProduct.available !== false
+                        ? "إضافة إلى السلة"
+                        : "غير متوفر حالياً"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setLightbox(null)}
+                    className="py-3 px-5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
+                  >
+                    إغلاق
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Bottom Cart Bar */}
+          {cart.length > 0 && (
+            <section className="fixed bottom-0 inset-x-0 z-30 bg-slate-900/98 backdrop-blur border-t border-slate-800 p-3.5 shadow-2xl">
+              <div className="max-w-6xl mx-auto space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                  <button
+                    type="button"
+                    onClick={() => setIsCartDrawerOpen(true)}
+                    className="font-bold text-slate-200 hover:text-amber-300 flex items-center gap-1.5"
+                  >
+                    <Icon name="bag" className="w-4 h-4 text-amber-400" />
+                    <span>تفاصيل السلة ({totalItemsCount} منتجات)</span>
+                  </button>
+                  <span className="font-extrabold text-emerald-400">
+                    الإجمالي: {cartTotal} ج.م
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-2 max-h-20 overflow-y-auto">
+                  {cart.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-2 bg-slate-800 border border-slate-700/70 px-2.5 py-1 rounded-xl text-xs"
+                    >
+                      <span className="font-bold text-white truncate max-w-[140px]">
+                        {item.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateCartQty(item.id, -1)}
+                        aria-label={`تقليل كمية ${item.name}`}
+                        className="w-5 h-5 rounded-md bg-slate-700 hover:bg-slate-600 text-white font-bold flex items-center justify-center"
+                      >
+                        -
+                      </button>
+                      <span className="font-extrabold text-amber-300">
+                        {item.qty}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateCartQty(item.id, 1)}
+                        aria-label={`زيادة كمية ${item.name}`}
+                        className="w-5 h-5 rounded-md bg-slate-700 hover:bg-slate-600 text-white font-bold flex items-center justify-center"
+                      >
+                        +
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="اسم العميل (اختياري)"
+                    className="bg-slate-800 border border-slate-700 focus:border-emerald-500 outline-none rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white sm:w-56"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleWhatsAppCheckout}
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow transition"
+                  >
+                    <Icon name="whatsapp" className="w-4 h-4" />
+                    <span>إرسال الطلب عبر واتساب ({cartTotal} ج.م)</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Slide-over Cart Drawer */}
+          {isCartDrawerOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="سلة المشتريات"
+              onClick={() => setIsCartDrawerOpen(false)}
+              className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex justify-start"
+            >
+              <aside
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md bg-slate-900 border-l border-slate-800 h-full flex flex-col justify-between p-4 sm:p-5 shadow-2xl"
+              >
+                <div className="space-y-4 overflow-y-auto flex-1">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      <Icon name="bag" className="w-5 h-5 text-amber-400" />
+                      <h2 className="text-base font-extrabold text-white">
+                        سلة المشتريات ({totalItemsCount})
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsCartDrawerOpen(false)}
+                      className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
+                    >
+                      <Icon name="x" className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {cart.length === 0 ? (
+                    <div className="text-center py-14 text-slate-400 text-sm">
+                      سلتك فارغة حالياً. أضف منتجات من المتجر للبدء.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {cart.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between gap-3 bg-slate-800/75 border border-slate-700/70 rounded-2xl p-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <ProductImageFrame product={item} mode="compact" />
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-white truncate">
+                                {item.name}
+                              </p>
+                              <p className="text-xs text-emerald-400 font-bold mt-0.5">
+                                {item.price} ج.م × {item.qty} ={" "}
+                                {item.price * item.qty} ج.م
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => updateCartQty(item.id, -1)}
+                              className="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold"
+                            >
+                              -
+                            </button>
+                            <span className="w-6 text-center text-xs font-extrabold text-amber-300">
+                              {item.qty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateCartQty(item.id, 1)}
+                              className="w-7 h-7 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {cart.length > 0 && (
+                  <div className="border-t border-slate-800 pt-3.5 space-y-3 mt-3">
+                    <div>
+                      <label className="block text-xs text-slate-300 mb-1">
+                        اسم العميل (اختياري)
+                      </label>
+                      <input
+                        type="text"
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        placeholder="اكتب اسمك ليظهر في رسالة الطلب"
+                        className="w-full bg-slate-800 border border-slate-700 focus:border-emerald-500 outline-none rounded-xl px-3.5 py-2.5 text-sm text-white"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between text-sm font-extrabold">
+                      <span className="text-slate-300">الإجمالي النهائي:</span>
+                      <span className="text-lg text-emerald-400">
+                        {cartTotal} ج.م
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleWhatsAppCheckout}
+                      className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm py-3 px-4 rounded-2xl flex items-center justify-center gap-2 shadow transition"
+                    >
+                      <Icon name="whatsapp" className="w-4 h-4" />
+                      <span>إتمام الطلب عبر واتساب</span>
+                    </button>
+                  </div>
+                )}
+              </aside>
+            </div>
+          )}
+
+          {/* Password-Protected Admin Modal */}
+          {isAdminOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="لوحة إدارة المتجر"
+              onClick={() => setIsAdminOpen(false)}
+              className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 flex items-start sm:items-center justify-center"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-4 shadow-2xl my-auto"
+              >
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div className="flex items-center gap-2">
+                    <Icon name="settings" className="w-5 h-5 text-amber-400" />
+                    <h2 className="text-base sm:text-lg font-extrabold text-white">
+                      لوحة إدارة المتجر
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsAdminOpen(false)}
+                    aria-label="إغلاق لوحة الإدارة"
+                    className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
+                  >
+                    <Icon name="x" className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {!isAuthenticated ? (
+                  <form onSubmit={handleLoginSubmit} className="space-y-4 py-3">
+                    <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-300 bg-slate-800/70 border border-slate-700/70 p-3 rounded-2xl">
+                      <Icon
+                        name="lock"
+                        className="w-4 h-4 text-amber-400 shrink-0"
+                      />
+                      <span>
+                        أدخل كلمة مرور الإدارة للوصول إلى المنتجات والإعدادات
+                      </span>
+                    </div>
+
+                    <input
+                      type="password"
+                      required
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder="كلمة مرور الإدارة"
+                      className="w-full bg-slate-800 border border-slate-700 focus:border-amber-400 outline-none rounded-2xl px-4 py-3 text-sm text-white"
+                    />
+
+                    <button
+                      type="submit"
+                      className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm py-3 rounded-2xl shadow transition"
+                    >
+                      دخول لوحة التحكم
+                    </button>
+                  </form>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                      <button
+                        type="button"
+                        onClick={() => setAdminTab("products")}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
+                          adminTab === "products"
+                            ? "bg-amber-500 text-slate-950"
+                            : "bg-slate-800 text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        المنتجات ({products.length})
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={openNewForm}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition ${
+                          adminTab === "form"
+                            ? "bg-amber-500 text-slate-950"
+                            : "bg-slate-800 text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        <Icon name="plus" className="w-3.5 h-3.5" />
+                        <span>{editingId ? "تعديل منتج" : "إضافة منتج"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSettingsForm(settings);
+                          setAdminTab("settings");
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
+                          adminTab === "settings"
+                            ? "bg-amber-500 text-slate-950"
+                            : "bg-slate-800 text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        إعدادات المتجر والواتساب
+                      </button>
+                    </div>
+
+                    {adminTab === "products" && (
+                      <div className="space-y-2.5 max-h-[62vh] overflow-y-auto pl-1">
+                        {products.length === 0 ? (
+                          <div className="text-center py-8 text-slate-400 text-sm bg-slate-800/50 rounded-2xl border border-slate-800">
+                            لا توجد منتجات مضافة بعد.
+                          </div>
+                        ) : (
+                          products.map((p) => {
+                            const isAvail = p.available !== false;
+                            const imgCount = getNormalizedImages(p).length;
+                            return (
+                              <div
+                                key={p.id}
+                                className="flex items-center justify-between gap-2.5 bg-slate-800/75 border border-slate-700/70 rounded-2xl p-3"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <ProductImageFrame
+                                    product={p}
+                                    mode="compact"
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-extrabold text-white truncate">
+                                      {p.name}
+                                    </p>
+                                    <p className="text-xs text-slate-400 mt-0.5">
+                                      {p.price} ج.م • {p.category || "عام"} •{" "}
+                                      {imgCount}{" "}
+                                      {imgCount === 1 ? "صورة" : "صور"}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleAvailability(p)}
+                                    className={`text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl border transition ${
+                                      isAvail
+                                        ? "bg-emerald-600/20 text-emerald-300 border-emerald-500/30 hover:bg-emerald-600/30"
+                                        : "bg-rose-600/20 text-rose-300 border-rose-500/30 hover:bg-rose-600/30"
+                                    }`}
+                                  >
+                                    {isAvail ? "متوفر" : "غير متوفر"}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditForm(p)}
+                                    aria-label={`تعديل ${p.name}`}
+                                    className="p-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-amber-300 transition"
+                                  >
+                                    <Icon name="edit" className="w-4 h-4" />
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteProduct(p.id)}
+                                    aria-label={`حذف ${p.name}`}
+                                    className="p-2 rounded-xl bg-slate-700 hover:bg-rose-600 text-rose-300 hover:text-white transition"
+                                  >
+                                    <Icon name="trash" className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    )}
+
+                    {adminTab === "form" && (
+                      <form onSubmit={handleSaveProduct} className="space-y-3.5">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-300 mb-1">
+                            اسم المنتج
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={productForm.name}
+                            onChange={(e) =>
+                              setProductForm({
+                                ...productForm,
+                                name: e.target.value,
+                              })
+                            }
+                            placeholder="مثال: ساعة ذكية رياضية"
+                            className="w-full bg-slate-800 border border-slate-700 focus:border-amber-400 outline-none rounded-xl px-3.5 py-2.5 text-sm text-white"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-slate-300 mb-1">
+                              السعر (ج.م)
+                            </label>
+                            <input
+                              type="number"
+                              required
+                              min="0"
+                              step="any"
+                              value={productForm.price}
+                              onChange={(e) =>
+                                setProductForm({
+                                  ...productForm,
+                                  price: e.target.value,
+                                })
+                              }
+                              placeholder="0"
+                              className="w-full bg-slate-800 border border-slate-700 focus:border-amber-400 outline-none rounded-xl px-3.5 py-2.5 text-sm text-white"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold text-slate-300 mb-1">
+                              التصنيف
+                            </label>
+                            <input
+                              type="text"
+                              value={productForm.category}
+                              onChange={(e) =>
+                                setProductForm({
+                                  ...productForm,
+                                  category: e.target.value,
+                                })
+                              }
+                              placeholder="عام / إلكترونيات / منزليات"
+                              className="w-full bg-slate-800 border border-slate-700 focus:border-amber-400 outline-none rounded-xl px-3.5 py-2.5 text-sm text-white"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2.5 bg-slate-800/50 border border-slate-700/70 rounded-2xl p-3.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-200">
+                              صور المنتج (يمكن اختيار أكثر من صورة)
+                            </span>
+                            <span className="text-[11px] font-extrabold text-amber-300 bg-amber-500/10 px-2.5 py-0.5 rounded-full">
+                              {getNormalizedImages(productForm).length} صور
+                            </span>
+                          </div>
+
+                          <label className="flex items-center justify-center gap-2 w-full bg-slate-800 hover:bg-slate-700 border border-dashed border-slate-600 rounded-xl py-3 px-4 text-xs sm:text-sm font-bold text-slate-200 cursor-pointer transition">
+                            <Icon
+                              name="upload"
+                              className="w-4 h-4 text-amber-400"
+                            />
+                            <span>
+                              {isCompressing
+                                ? "جارٍ ضغط الصور..."
+                                : "رفع صورة أو عدة صور من الجهاز"}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              multiple
+                              disabled={isCompressing}
+                              onChange={handleFilesChange}
+                              className="hidden"
+                            />
+                          </label>
+
+                          {getNormalizedImages(productForm).length > 0 && (
+                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 pt-1">
+                              {getNormalizedImages(productForm).map(
+                                (src, idx) => (
+                                  <div
+                                    key={`preview-img-${idx}`}
+                                    className="relative aspect-square rounded-xl bg-slate-950 border border-slate-700 overflow-hidden p-1 flex items-center justify-center"
+                                  >
+                                    <img
+                                      src={src}
+                                      alt={`معاينة صورة ${idx + 1}`}
+                                      className="w-full h-full object-contain rounded-lg"
+                                    />
+                                    <span className="absolute bottom-1 right-1 bg-slate-950/90 text-amber-300 text-[10px] font-extrabold px-1.5 py-0.5 rounded">
+                                      #{idx + 1}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => removeFormImage(idx)}
+                                      aria-label={`حذف الصورة ${idx + 1}`}
+                                      className="absolute top-1 left-1 p-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white shadow transition"
+                                    >
+                                      <Icon name="x" className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                )
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        <label className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-slate-200 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(productForm.available)}
+                            onChange={(e) =>
+                              setProductForm({
+                                ...productForm,
+                                available: e.target.checked,
+                              })
+                            }
+                            className="w-4 h-4 rounded accent-amber-500"
+                          />
+                          <span>المنتج متوفر للبيع حالياً</span>
+                        </label>
+
+                        <button
+                          type="submit"
+                          disabled={isCompressing}
+                          className="w-full bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-extrabold text-sm py-3 rounded-2xl shadow transition"
+                        >
+                          {editingId
+                            ? "حفظ تعديلات المنتج"
+                            : "إضافة المنتج إلى المتجر"}
+                        </button>
+                      </form>
+                    )}
+
+                    {adminTab === "settings" && (
+                      <form
+                        onSubmit={handleSaveSettings}
+                        className="space-y-3.5"
+                      >
+                        <div>
+                          <label className="block text-xs font-bold text-slate-300 mb-1">
+                            اسم المتجر
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={settingsForm.storeName}
+                            onChange={(e) =>
+                              setSettingsForm({
+                                ...settingsForm,
+                                storeName: e.target.value,
+                              })
+                            }
+                            className="w-full bg-slate-800 border border-slate-700 focus:border-amber-400 outline-none rounded-xl px-3.5 py-2.5 text-sm text-white"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-300 mb-1">
+                            رقم الواتساب لاستقبال الطلبات (مثال: 201035523148)
+                          </label>
+                          <input
+                            type="text"
+                            dir="ltr"
+                            required
+                            value={settingsForm.whatsapp}
+                            onChange={(e) =>
+                              setSettingsForm({
+                                ...settingsForm,
+                                whatsapp: e.target.value,
+                              })
+                            }
+                            className="w-full bg-slate-800 border border-slate-700 focus:border-amber-400 outline-none rounded-xl px-3.5 py-2.5 text-sm text-white text-left"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-300 mb-1">
+                            كلمة مرور لوحة التحكم
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={settingsForm.adminPassword}
+                            onChange={(e) =>
+                              setSettingsForm({
+                                ...settingsForm,
+                                adminPassword: e.target.value,
+                              })
+                            }
+                            className="w-full bg-slate-800 border border-slate-700 focus:border-amber-400 outline-none rounded-xl px-3.5 py-2.5 text-sm text-white"
+                          />
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm py-3 rounded-2xl shadow transition"
+                        >
+                          حفظ إعدادات Matgary
+                        </button>
+                      </form>
+                    )}
+
+                    <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <p className="text-xs text-slate-400">
+                        استعادة المنتجات والإعدادات الافتراضية لمسح التعديلات المحلية.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleResetDemoData}
+                        className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-rose-600/25 text-rose-300 border border-rose-500/30 text-xs font-extrabold whitespace-nowrap transition"
+                      >
+                        استعادة البيانات التجريبية
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
